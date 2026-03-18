@@ -20,7 +20,7 @@ import pyperclip
 from tqdm import tqdm
 import typer
 
-from ._constants import (
+from refman._constants import (
     EDITOR,
     REFMAN_DIR,
     PAPER_DIR,
@@ -35,7 +35,7 @@ from ._constants import (
     FMT_BIBTEX,
     FMT_CITEPROC,
 )
-from ._utils import (
+from refman._utils import (
     md5_hexdigest,
     is_valid_url,
     is_valid_doi,
@@ -43,13 +43,18 @@ from ._utils import (
     fix_bibtex,
     ua_requester_get,
 )
-from ._app import init_flask_app
-from ._scihub import SciHub
+from refman._app import init_flask_app
+from refman._scihub import SciHub
 
 STATUS_HANDLER = None
 LOGGER = logging.getLogger(f"refman.{__name__}")
 LOGGER.setLevel(logging.DEBUG)
-SH = SciHub()
+
+# Catch as SciHub is blocked at work wifi
+try:
+    SH = SciHub()
+except:
+    SH = None
 
 APP = typer.Typer(help="RefMan - A Simple python-based reference manager.")
 
@@ -79,6 +84,7 @@ def reset_progress_status_handler():
 class Paper:
     meta: dict
     bibtex: str
+    paper_pt: Path = dataclasses.field(default=None)
     pdf_data: bytes = dataclasses.field(default=None)
     notes_data: str = dataclasses.field(default=None)
     meta_name: str = dataclasses.field(init=False, default=META_NAME)
@@ -87,7 +93,12 @@ class Paper:
 
     @property
     def paper_path(self):
-        return REFMAN_DIR / "_".join((self._bibtex_key, md5_hexdigest(self.bibtex)[:7]))
+        if self.paper_pt is None:
+            return REFMAN_DIR / "_".join((self._bibtex_key, md5_hexdigest(self.bibtex)[:7]))
+        else:
+            return self.paper_pt
+        # Bodge to remove issues with arxiv bibtex importing
+        # return 
 
     @property
     def meta_path(self):
@@ -149,7 +160,7 @@ class Paper:
                 update_status(f"{paper_path}: No PDF found.")
             with open(paper_path / pdf_path, "wb") as f:
                 pdf_data = f.read()
-        return cls(meta=meta, bibtex=bibtex, pdf_data=pdf_data, notes_data=notes)
+        return cls(meta=meta, bibtex=bibtex, pdf_data=pdf_data, notes_data=notes, paper_pt=paper_path)
 
     @classmethod
     def new_paper_from_arxiv(cls, arxiv: str, key: str = None):
@@ -532,3 +543,6 @@ def app():
 
 if __name__ == "__main__":
     APP()
+    # md5_hexdigest
+    # paths = list(map(lambda x: x.parent, REFMAN_DIR.rglob(META_NAME)))
+    # print(paths)
