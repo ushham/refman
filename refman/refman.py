@@ -45,6 +45,7 @@ from refman._utils import (
 )
 from refman._app import init_flask_app
 from refman._scihub import SciHub
+from refman.xml_output import create_xml
 
 STATUS_HANDLER = None
 LOGGER = logging.getLogger(f"refman.{__name__}")
@@ -488,6 +489,7 @@ def doi(
     typer.echo(f"Adding new paper from {doi=}")
     new_citation = RefMan().add_using_doi(doi=doi, key=key, pdf=pdf)
     pyperclip.copy(f"\cite{{{new_citation}}}")
+    create_xml()
 
 
 @APP.command()
@@ -496,6 +498,7 @@ def arxiv(arxiv: str, key: str = typer.Option(None, "--key", "-k")):
     typer.echo(f"Adding new paper from {arxiv=}")
     new_citation = RefMan().add_using_arxiv(arxiv=arxiv, key=key)
     pyperclip.copy(f"\cite{{{new_citation}}}")
+    create_xml()
 
 
 @APP.command()
@@ -508,6 +511,7 @@ def bibtex(
     typer.echo(f"Adding new paper from bibtex.")
     new_citation = RefMan().add_using_bibtex(bibtex_str=bibtex, key=key, pdf_path=pdf)
     pyperclip.copy(f"\cite{{{new_citation}}}")
+    create_xml()
 
 
 @APP.command()
@@ -515,6 +519,7 @@ def rekey(key: str, new_key: str):
     """Modify the key of a paper."""
     new_citation = RefMan().rekey(key=key, new_key=new_key)
     pyperclip.copy(f"\cite{{{new_citation}}}")
+    create_xml()
 
 
 @APP.command()
@@ -522,6 +527,7 @@ def medit(key: str):
     """Interactively modify the metadata of a paper."""
     new_citation = RefMan().meta_edit(key=key)
     pyperclip.copy(f"\cite{{{new_citation}}}")
+    create_xml()
 
 
 @APP.command()
@@ -529,6 +535,7 @@ def rm(key: str):
     """Removes a paper from the disk and database."""
     typer.echo(f"Attempting to remove paper with key:")
     new_citation = RefMan().remove_paper(key=key, allow_wildcard=True)
+    create_xml()
 
 
 @APP.command()
